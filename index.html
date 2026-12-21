@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>하도윤의 자취방</title>
+<meta name="claude:search" content="카톡 대화에 답장을 고른 뒤 캐릭터의 방에 들어가 물건을 하나씩 눌러 보며 그 사람의 비밀과 성격을 알아가는 방 탐험 페이지입니다. 암막 커튼이 쳐진 사진동아리 대학생의 자취방을 일러스트로 그렸고, 중고 필름 카메라, 할머니의 카메라 가방, 자물쇠 달린 수납함, 엎어 둔 휴대폰 같은 물건을 누르면 관찰 묘사와 대사가 열립니다. 조각 세 개를 모으면 마지막 장면이 열리고, 새벽·저녁·밤 전환과 붉은 암실 전구, 소리가 있습니다. 포인트 앤 클릭 게임, 방탈출, 비주얼 노벨과 닮았습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1013;--ink:#e9edf0;--mute:#9ba7b1;--line:#252d34;--card:#151a1f;--red:#e3343d;--cool:#8fb1c6;--sheet:#13181d}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Gowun Batang","Nanum Myeongjo",serif;line-height:1.1;margin:0;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--cool);outline-offset:2px}
+
+.top{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:14px 20px;align-items:flex-end;justify-content:space-between;padding:20px max(16px,4vw) 14px}
+.kick{margin:0 0 6px;color:var(--mute);font-size:14px}
+h1{font-size:clamp(30px,6vw,46px)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button,.pill{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:none;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.pill{background:var(--card);border:1px solid var(--line)}
+.pill[aria-pressed=true]{border-color:var(--cool);color:var(--cool)}
+
+.stage{max-width:1180px;margin:0 auto;padding:0 max(16px,4vw) 32px;display:grid;gap:24px}
+@media(min-width:900px){.stage{grid-template-columns:minmax(0,540px) minmax(0,1fr);align-items:start}}
+
+/* 필름 프레임처럼 감싼 방 */
+.film{background:#060708;border-radius:14px;padding:22px 10px;position:relative;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.film::before,.film::after{content:"";position:absolute;left:14px;right:14px;height:9px;background:repeating-linear-gradient(90deg,#2b3036 0 12px,transparent 12px 22px);border-radius:2px}
+.film::before{top:7px}.film::after{bottom:7px}
+.fno{position:absolute;right:16px;bottom:-1px;font-size:13px;color:#d0a14a;letter-spacing:.04em}
+.scene{position:relative;aspect-ratio:4/5;border-radius:4px;overflow:hidden;background:#12161a}
+.scene svg,.scene>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene>img{object-fit:cover}
+#spots{position:absolute;inset:0}
+.spot{position:absolute;transform:translate(-50%,-50%);background:none;border:0;padding:0;border-radius:12px}
+.spot::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:rgba(236,244,252,.95);box-shadow:0 0 0 5px rgba(160,200,230,.25);animation:pulse 2.6s ease-in-out infinite}
+.spot.seen::after{width:8px;height:8px;margin:-4px 0 0 -4px;background:rgba(236,244,252,.42);box-shadow:none;animation:none}
+.spot span{display:none;position:absolute;left:50%;bottom:100%;transform:translateX(-50%);white-space:nowrap;font-size:13px;background:rgba(8,10,12,.88);padding:2px 8px;border-radius:6px;pointer-events:none}
+.edit .spot{outline:1.5px dashed rgba(180,215,240,.85);background:rgba(180,215,240,.1)}
+.edit .spot span{display:block}
+@keyframes pulse{50%{transform:scale(1.35);opacity:.75}}
+#coord{position:absolute;transform:translate(-50%,-130%);background:var(--cool);color:#0b0e10;font-size:13px;padding:2px 8px;border-radius:6px;pointer-events:none}
+
+.door{position:absolute;inset:0;display:grid;place-items:end center;padding:24px;background:linear-gradient(180deg,rgba(8,10,13,.2),rgba(8,10,13,.94) 58%)}
+.door div{max-width:390px;text-align:center}
+.door h2{font-size:28px;margin-bottom:10px}
+.door p{margin:0 0 18px;color:#d7dee4;font-size:15px}
+.go{min-height:48px;padding:0 26px;border:0;border-radius:999px;background:var(--red);color:#fff;font-size:17px}
+
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.mem{display:flex;align-items:center;gap:10px;margin-right:auto;font-size:15px}
+.dots{display:flex;gap:6px}
+.dots i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--red)}
+.dots i.on{background:var(--red)}
+.finale{width:100%;margin-top:12px;min-height:52px;border:0;border-radius:12px;background:var(--red);color:#fff;font-size:17px;font-family:"Gowun Batang",serif;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;font-size:15px;color:var(--mute)}
+.chip.on{color:var(--ink);border-color:#3d4a55;background:var(--card)}
+.chip b{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--line);margin-right:8px;vertical-align:middle}
+.chip.on b{background:var(--cool)}
+.chip.m b{background:none;border:1.5px solid var(--red)}
+.chip.m.on b{background:var(--red)}
+
+.side{display:grid;gap:16px}
+.hint{color:var(--mute);margin:0;font-size:15px}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:22px 22px 24px}
+.sheet:focus{outline:none}
+.shTop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.tag{font-size:13px;padding:3px 10px;border-radius:999px;background:#2b1215;color:#ff9da3}
+.x{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;font-size:14px}
+.sheet h2{font-size:26px;margin-bottom:12px}
+.look{margin:0 0 16px;color:#d5dde3}
+.line{margin:0 0 16px;padding:14px 16px;border-radius:10px;background:#1a2027;border-left:3px solid var(--red)}
+.line blockquote{margin:0;font-family:"Gowun Batang",serif;font-weight:700;font-size:17px;line-height:1.6}
+.line figcaption{margin-top:6px;font-size:13px;color:var(--mute)}
+.note{margin:0 0 16px;font-size:15px;color:var(--mute);padding-top:12px;border-top:1px solid var(--line)}
+.msgs{display:grid;gap:8px;margin:0 0 16px;padding:12px;border-radius:18px;background:#07090b;border:1px solid #1e252b}
+.msg{background:#161c22;border-radius:14px;padding:10px 14px}
+.msg header{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute)}
+.msg header b{color:var(--ink);font-weight:500}
+.msg p{margin:2px 0 0;font-size:15px}
+.msg.unread header b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:middle}
+.msg.draft{background:none;border:1px dashed #44515c}
+.msg.draft p{text-decoration:line-through;color:var(--mute)}
+.frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:0 0 16px;padding:10px;border-radius:8px;background:#2a0a0d}
+.frames div{background:#3d1013;color:#ffd6d8;border-radius:4px;padding:10px 12px;font-size:14px;line-height:1.5}
+.frames b{display:block;font-weight:500;font-size:13px;color:#ff8f96}
+.books{margin:0 0 16px;padding:0;list-style:none;display:grid;gap:6px}
+.books li{padding:8px 12px;border-radius:8px;background:#0a0d10;font-size:15px}
+.found{margin:0;padding:10px 14px;border-radius:10px;background:#2b1215;color:#ffb3b7;font-size:15px}
+@media(max-width:899px){
+ .sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;max-height:66vh;overflow:auto;border-radius:20px 20px 0 0;border-width:1px 0 0;padding:18px max(18px,env(safe-area-inset-left)) calc(22px + env(safe-area-inset-bottom));box-shadow:0 -20px 50px rgba(0,0,0,.6);animation:up .28s ease-out}
+}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+
+.band{padding-block:clamp(32px,5vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.prof{background:#5c0d14;color:#fbecec;position:relative}
+.prof::before,.prof::after{content:"";position:absolute;left:0;right:0;height:10px;background:repeating-linear-gradient(90deg,#2a0508 0 14px,transparent 14px 26px)}
+.prof::before{top:10px}.prof::after{bottom:10px}
+.in{max-width:1180px;margin:0 auto}
+.prof .in{display:grid;gap:28px}
+@media(min-width:900px){.prof .in{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.prof h2{font-size:clamp(34px,6vw,52px);margin:4px 0 10px}
+.prof .meta{margin:0 0 16px;color:#ffc3c6}
+.prof p{margin:0 0 14px}
+.rel{padding:14px 16px;border-radius:10px;background:rgba(0,0,0,.25)}
+.prof h3{font-size:20px;margin:0 0 10px;color:#ffd7a0}
+.prof ul{margin:0 0 24px;padding-left:20px}
+.prof li{margin-bottom:6px}
+.small{font-size:13px;color:#f2a9ad}
+.print{background:#f4efe6;color:#26181a;border-radius:4px;padding:clamp(22px,4vw,40px);box-shadow:0 16px 40px rgba(0,0,0,.35);border-top:10px solid #b3121d}
+.print summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-family:"Gowun Batang",serif;font-weight:700;font-size:20px;color:#9b1520}
+.print summary::-webkit-details-marker{display:none}
+.print summary::after{content:"펼치기";font-family:"IBM Plex Sans KR",sans-serif;font-weight:500;font-size:14px;color:#fff;background:#b3121d;border-radius:999px;padding:4px 12px}
+.print[open] summary::after{content:"접기"}
+.print[open] summary{margin-bottom:16px}
+.photo{margin:0 auto 22px;max-width:420px;background:#fff;padding:10px 10px 34px;box-shadow:0 10px 26px rgba(0,0,0,.22);transform:rotate(-1.2deg)}
+.photo img{display:block;width:100%;height:auto}
+@media(prefers-reduced-motion:reduce){.photo{transform:none}}
+#pWords p{margin:0 0 14px;font-family:"Gowun Batang",serif;font-weight:700;font-size:clamp(17px,2.2vw,19px);line-height:1.75}
+#pWords p:last-child{margin-bottom:0}
+#pWords p:nth-last-child(2){color:#9b1520}
+.psign{margin:22px 0 0;text-align:right;font-size:14px;color:#6b5a55}
+.how h2{font-size:clamp(26px,4vw,36px);margin-bottom:14px}
+.how ol{padding-left:22px;max-width:760px;margin:0 0 20px}
+.how li{margin-bottom:8px}
+.how code{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--card);padding:1px 6px;border-radius:5px}
+.how .fill{max-width:760px;color:var(--mute);font-size:15px;margin:0 0 20px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.how details{max-width:860px}
+.how summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-items:center}
+.how textarea{width:100%;height:320px;background:#080a0c;color:#dfe6eb;border:1px solid var(--line);border-radius:12px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;max-width:min(92vw,520px);background:#e9edf0;color:#0d1013;padding:12px 18px;border-radius:14px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){.spot::after,.sheet{animation:none}#toast{transition:none}}
+
+/* 시간대와 암실 전구 */
+.scene{--redO:0;--lampC:#ffd58a}
+.scene.red{--redO:.34;--lampC:#ff3a3a}
+.scene[data-time=morning]{--s1:#2e3a5e;--s2:#f2b39a;--orb:#ffe7c4;--ox:6px;--oy:96px;--starO:.15;--birdO:1;--nwinO:.25;--far:#4b5574;--near:#2b3247;--wall:#b8c2ca;--wallD:#9aa6b0;--floor:#8a6f5a;--floorL:#735b49;--beam:#ffd9c2;--beamO:.7;--dark:.08;--lampO:.25;--curt:#6f7c88;--duvet:#5d7183;--scr:#2a3138}
+.scene[data-time=dusk]{--s1:#36457a;--s2:#f0956b;--orb:#ff7a4a;--ox:-40px;--oy:86px;--starO:.2;--birdO:0;--nwinO:.75;--far:#5a5470;--near:#2e2a40;--wall:#a7a5ae;--wallD:#8b8994;--floor:#76604f;--floorL:#624f41;--beam:#ffb08a;--beamO:.55;--dark:.16;--lampO:.7;--curt:#666f7b;--duvet:#54677a;--scr:#cfe2f1}
+.scene[data-time=night]{--s1:#060a17;--s2:#1f2a46;--orb:#e7ecf3;--ox:-18px;--oy:-4px;--starO:1;--birdO:0;--nwinO:1;--far:#1b2234;--near:#10141f;--wall:#56606b;--wallD:#454e58;--floor:#4a3c33;--floorL:#3c3029;--beam:#b9c8ff;--beamO:.22;--dark:.42;--lampO:1;--curt:#3e4650;--duvet:#3f4f5f;--scr:#d9ecff}
+.orb{transform:translate(var(--ox),var(--oy))}
+/* 시작 화면: 도윤이 보낸 카톡. 답장을 고르면 자취방으로 들어가는 버튼이 열린다 */
+#intro{--ch-in:#1f2830;--ch-out:#e8b94a;--ch-out-ink:#1b1406;--ch-screen:#0f1418}
+body.intro-on>*:not(#intro):not(script){display:none}
+body:not(.intro-on)>#intro{display:none}
+#intro .ch-page{max-width:520px;margin:0 auto;padding:28px 16px 48px;display:grid;gap:22px}
+#intro .ch-kick{margin:0 0 6px;color:var(--mute);font-size:14px}
+#intro .ch-h{margin:0;font-size:clamp(30px,8vw,40px);line-height:1.15;text-wrap:balance}
+#intro .ch-lead{margin:10px 0 0;color:var(--mute);font-size:15px}
+#intro .ch-film{position:relative;background:#060708;border-radius:14px;padding:26px 30px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#intro .ch-film::before,#intro .ch-film::after{content:'';position:absolute;top:18px;bottom:18px;width:9px;background:repeating-linear-gradient(180deg,#2b3036 0 12px,transparent 12px 22px);border-radius:2px}
+#intro .ch-film::before{left:11px}
+#intro .ch-film::after{right:11px}
+#intro .ch-fno{position:absolute;right:30px;bottom:6px;font-size:12px;color:#d0a14a;letter-spacing:.04em}
+#intro .ch-phone{position:relative;overflow:hidden;border-radius:6px;background:var(--ch-screen);display:flex;flex-direction:column}
+#intro .ch-phone::after{content:'';position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(180deg,rgba(200,18,30,0),rgba(200,18,30,.16));pointer-events:none}
+#intro .ch-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:#12181d}
+#intro .ch-back{display:flex;align-items:center;color:var(--ink)}
+#intro .ch-back svg{display:block}
+#intro .ch-badge{min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:500;line-height:20px;text-align:center}
+#intro .ch-who{flex:1;min-width:0}
+#intro .ch-who b{display:block;font-weight:500;font-size:17px;line-height:1.25}
+#intro .ch-who span{display:block;font-size:12px;color:var(--mute);line-height:1.3}
+#intro .ch-tools{display:flex;gap:14px;color:var(--mute)}
+#intro .ch-chat{padding:16px 14px 20px;display:flex;flex-direction:column;position:relative;z-index:1}
+#intro .ch-sys{align-self:center;margin:8px 0 14px;padding:4px 14px;border-radius:999px;background:#1a2127;color:var(--mute);font-size:12.5px;text-align:center}
+#intro .ch-row{display:flex;gap:8px;align-items:flex-start;margin-top:3px}
+#intro .ch-row.ch-first{margin-top:14px}
+#intro .ch-row.ch-out{justify-content:flex-end}
+#intro .ch-av{flex:none;width:40px;height:40px;border-radius:16px;overflow:hidden;background:#0b0e10;border:1px solid var(--line)}
+#intro .ch-av img{display:block;width:100%;height:100%;object-fit:cover;object-position:52% 30%;transform:scale(2.4);transform-origin:52% 30%}
+#intro .ch-av.ch-sp{visibility:hidden;border:0}
+#intro .ch-col{display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:80%}
+#intro .ch-nm{margin:0 0 4px;font-size:13px;color:#c3ccd3}
+#intro .ch-line{display:flex;align-items:flex-end;gap:6px}
+#intro .ch-out .ch-line{flex-direction:row-reverse}
+#intro .ch-bub{padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;background:var(--ch-in);color:var(--ink)}
+#intro .ch-in.ch-first .ch-bub,#intro .ch-in.ch-first .ch-photo{border-top-left-radius:5px}
+#intro .ch-out .ch-bub{background:var(--ch-out);color:var(--ch-out-ink)}
+#intro .ch-out.ch-first .ch-bub{border-top-right-radius:5px}
+#intro .ch-bub.ch-del{background:none;border:1px dashed #3a464f;color:var(--mute);font-size:14px}
+#intro .ch-tm{flex:none;font-size:11px;color:var(--mute);line-height:1.2;white-space:nowrap}
+#intro .ch-photo{display:block;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#000;width:min(240px,64vw);aspect-ratio:1/1;cursor:zoom-in}
+#intro .ch-photo img{display:block;width:100%;height:100%;object-fit:cover}
+#intro .ch-typing{display:flex;gap:8px;align-items:flex-start;margin-top:14px}
+#intro .ch-typing .ch-bub{display:flex;gap:5px;align-items:center;height:38px;padding:0 14px}
+#intro .ch-typing i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:chBlink 1.2s ease-in-out infinite}
+#intro .ch-typing i:nth-child(2){animation-delay:.18s}
+#intro .ch-typing i:nth-child(3){animation-delay:.36s}
+@keyframes chBlink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+#intro .ch-reply{position:relative;z-index:1;padding:14px 14px 18px;border-top:1px solid var(--line);background:#12181d;display:grid;gap:8px}
+#intro .ch-reply h2{margin:0 0 2px;font-size:16px;line-height:1.3}
+#intro .ch-opts{display:grid;gap:8px}
+#intro .ch-opt{min-height:46px;padding:10px 16px;text-align:left;border-radius:14px;border:1px solid #3a464f;background:#161d23;color:var(--ink);font-size:15px;transition:border-color .2s,background .2s}
+#intro .ch-opt:hover{border-color:var(--ch-out);background:#1c242b}
+#intro .ch-opt:disabled{opacity:.45;cursor:default}
+#intro .ch-enter{min-height:52px;padding:0 20px;border:0;border-radius:14px;background:var(--red);color:#fff;font-size:17px;font-family:'Gowun Batang','Nanum Myeongjo',serif;font-weight:700}
+#intro .ch-again{justify-self:start;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--cool);background:none;color:var(--cool);font-size:15px}
+#intro .ch-lb{position:fixed;inset:0;z-index:30;display:grid;place-items:center;gap:12px;padding:18px;background:rgba(5,7,9,.94);align-content:center}
+#intro .ch-lb img{display:block;width:min(92vw,560px);height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:10px}
+#intro .ch-lb button{min-height:44px;padding:0 22px;border-radius:999px;border:1px solid #3a464f;background:#161d23;color:var(--ink);font-size:15px}
+@media(max-width:420px){#intro .ch-film{padding:22px 24px}#intro .ch-film::before{left:8px}#intro .ch-film::after{right:8px}#intro .ch-fno{right:24px}}
+@media(prefers-reduced-motion:reduce){#intro .ch-typing i{animation:none;opacity:.8}#intro .ch-opt{transition:none}}
+</style>
+</head>
+<body class='intro-on'>
+<div id='intro'>
+<div class='ch-page'>
+<header>
+<p class='ch-kick'>동방 일이 있고 난 다음 날 밤</p>
+<h2 class='ch-h'>하도윤의 카톡</h2>
+<p class='ch-lead'>하루 종일 눈을 피하던 사람에게서 메시지가 쌓여 있습니다. 읽고, 아래에서 답장을 골라 보세요.</p>
+</header>
+<section class='ch-film' aria-label='하도윤과의 대화'>
+<div class='ch-phone'>
+<div class='ch-head'>
+<div class='ch-back'><svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M15 5l-7 7 7 7'/></svg><span class='ch-badge' id='chBadge'>0</span></div>
+<div class='ch-who'><b>하도윤</b><span>사진동아리 LUCENT</span></div>
+<div class='ch-tools' aria-hidden='true'><svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='6.5'/><path d='M16 16l4.5 4.5'/></svg><svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><path d='M4 7h16M4 12h16M4 17h16'/></svg></div>
+</div>
+<div class='ch-chat' id='chChat' aria-live='polite'></div>
+<div class='ch-reply'><h2 id='chReplyTitle'>어떻게 답할까요?</h2><div class='ch-opts' id='chOpts'></div></div>
+</div>
+<span class='ch-fno'>LUCENT M-07</span>
+</section>
+</div>
+<div class='ch-lb' id='chLb' role='dialog' aria-label='사진 크게 보기' hidden><img id='chLbImg' src='doyun-selfie.jpg' alt='얼굴이 붉어지고 땀이 맺힌 채 한 손으로 입을 가리고, 다른 손으로 휴대폰을 들어 거울 셀카를 찍는 하도윤'><button type='button' id='chLbX'>닫기</button></div>
+</div>
+<header class="top">
+  <div>
+    <p class="kick">동방 사건, 그다음 날 밤 · 자취방</p>
+    <h1 id="title">하도윤의 방</h1>
+  </div>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="시간대">
+      <button id="t-morning" data-t="morning" aria-pressed="false">새벽</button>
+      <button id="t-dusk" data-t="dusk" aria-pressed="false">저녁</button>
+      <button id="t-night" data-t="night" aria-pressed="true">밤</button>
+    </div>
+    <button class="pill" id="snd" aria-pressed="false">소리 끔</button>
+  </div>
+</header>
+
+<main class="stage">
+  <section>
+    <div class="film">
+      <div class="scene" id="scene" data-time="night">
+        <svg id="art" viewBox="0 0 400 500" role="img" aria-label="암막 커튼이 쳐진 대학생 자취방 일러스트">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--s1)"/><stop offset="1" style="stop-color:var(--s2)"/></linearGradient>
+            <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--beam)" stop-opacity=".45"/><stop offset="1" style="stop-color:var(--beam)" stop-opacity="0"/></linearGradient>
+            <radialGradient id="glow"><stop offset="0" style="stop-color:var(--lampC)" stop-opacity=".7"/><stop offset="1" style="stop-color:var(--lampC)" stop-opacity="0"/></radialGradient>
+            <clipPath id="win"><rect x="40" y="50" width="130" height="150"/></clipPath>
+          </defs>
+          <!-- 벽과 바닥 -->
+          <rect width="400" height="372" style="fill:var(--wall)"/>
+          <rect width="400" height="18" style="fill:var(--wallD)"/>
+          <rect x="300" y="18" width="100" height="354" fill="#000" opacity=".07"/>
+          <rect y="364" width="400" height="8" style="fill:var(--wallD)"/>
+          <rect y="372" width="400" height="128" style="fill:var(--floor)"/>
+          <g style="stroke:var(--floorL)" stroke-width="1.4">
+            <line x1="0" y1="390" x2="400" y2="390"/><line x1="0" y1="414" x2="400" y2="414"/><line x1="0" y1="446" x2="400" y2="446"/><line x1="0" y1="484" x2="400" y2="484"/>
+            <line x1="70" y1="372" x2="70" y2="390"/><line x1="260" y1="390" x2="260" y2="414"/><line x1="30" y1="414" x2="30" y2="446"/><line x1="350" y1="446" x2="350" y2="484"/>
+          </g>
+          <!-- 커튼 틈으로 새는 빛 -->
+          <polygon points="180,232 188,232 300,500 246,500" fill="url(#beam)" style="opacity:var(--beamO)"/>
+
+          <!-- 사계절 쳐 둔 암막 커튼 -->
+          <rect x="181" y="40" width="6" height="188" fill="url(#sky)"/>
+          <rect x="24" y="36" width="158" height="196" fill="#1b2026"/>
+          <g stroke="#000" stroke-opacity=".38" stroke-width="2"><line x1="44" y1="38" x2="44" y2="230"/><line x1="68" y1="38" x2="68" y2="230"/><line x1="92" y1="38" x2="92" y2="230"/><line x1="116" y1="38" x2="116" y2="230"/><line x1="140" y1="38" x2="140" y2="230"/><line x1="164" y1="38" x2="164" y2="230"/></g>
+          <g stroke="#fff" stroke-opacity=".06" stroke-width="3"><line x1="56" y1="38" x2="56" y2="230"/><line x1="80" y1="38" x2="80" y2="230"/><line x1="104" y1="38" x2="104" y2="230"/><line x1="128" y1="38" x2="128" y2="230"/><line x1="152" y1="38" x2="152" y2="230"/></g>
+          <path d="M24 226Q60 236 100 228T182 230V234H24Z" fill="#14181c"/>
+          <line x1="18" y1="34" x2="194" y2="34" stroke="#1c1f23" stroke-width="3" stroke-linecap="round"/>
+
+          <!-- 할머니가 주신 카메라 가방 -->
+          <circle cx="258" cy="150" r="2.5" fill="#2c3136"/>
+          <path d="M242 206L258 151L274 206" stroke="#5a3a22" stroke-width="2.4" fill="none"/>
+          <rect x="236" y="200" width="44" height="34" rx="5" fill="#7a4e2c"/>
+          <path d="M236 206Q258 222 280 206V200H236Z" fill="#8e5d36"/>
+          <rect x="254" y="210" width="8" height="6" rx="1" fill="#c9a45c"/>
+          <path d="M238 230H278" stroke="#e2cfb0" stroke-opacity=".35" stroke-width="1" stroke-dasharray="2 2"/>
+          <rect x="236" y="200" width="44" height="34" rx="5" fill="none" stroke="#4a2f1b" stroke-width="1.2"/>
+
+          <!-- 자물쇠 두 개 달린 철제 수납함 -->
+          <rect x="24" y="330" width="100" height="122" rx="3" fill="#4a5058"/>
+          <rect x="24" y="330" width="100" height="4" fill="#6a7179"/>
+          <rect x="30" y="342" width="40" height="102" rx="2" fill="#565d65"/><rect x="78" y="342" width="40" height="102" rx="2" fill="#565d65"/>
+          <line x1="74" y1="336" x2="74" y2="448" stroke="#2c3136" stroke-width="2"/>
+          <path d="M66 380a6 6 0 0 1 12 0v6" stroke="#b9c1c8" stroke-width="2.4" fill="none"/><rect x="63" y="385" width="18" height="14" rx="2" fill="#d4a53a"/>
+          <rect x="70" y="398" width="3" height="9" fill="#c9ced3"/><circle cx="71.5" cy="410" r="3.2" fill="none" stroke="#c9ced3" stroke-width="1.6"/>
+          <path d="M66 424a6 6 0 0 1 12 0v6" stroke="#b9c1c8" stroke-width="2.4" fill="none"/><rect x="63" y="429" width="18" height="14" rx="2" fill="#d4a53a"/>
+          <!-- 스피커 -->
+          <rect x="38" y="306" width="44" height="24" rx="6" fill="#23272b"/>
+          <circle cx="52" cy="318" r="7" fill="#3a4047"/><circle cx="70" cy="318" r="5" fill="#3a4047"/><circle cx="78" cy="310" r="1.3" fill="#8fd0ff"/>
+
+          <!-- 책상 -->
+          <polygon points="214,452 394,452 400,470 222,472" fill="#000" opacity=".18"/>
+          <rect x="216" y="328" width="10" height="124" fill="#2c3136"/>
+          <rect x="382" y="328" width="10" height="124" fill="#2c3136"/>
+          <rect x="318" y="328" width="62" height="52" fill="#3a4047"/>
+          <rect x="342" y="352" width="14" height="3" rx="1.5" fill="#b9c1c8"/>
+          <rect x="210" y="316" width="184" height="12" fill="#5a6169"/>
+          <rect x="210" y="316" width="184" height="2" fill="#7c848c"/>
+          <!-- 중고 수동 SLR과 극세사 천 -->
+          <rect x="222" y="313" width="44" height="3" rx="1" fill="#9aa9b8"/>
+          <rect x="228" y="294" width="34" height="20" rx="3" fill="#17191c"/>
+          <rect x="230" y="290" width="30" height="6" rx="1.5" fill="#c9ced3"/>
+          <rect x="241" y="285" width="8" height="6" rx="1" fill="#c9ced3"/>
+          <circle cx="245" cy="304" r="7" fill="#6b7178"/><circle cx="245" cy="304" r="4.5" fill="#0b0c0e"/>
+          <!-- 손목시계 -->
+          <rect x="274" y="311" width="24" height="4" rx="2" fill="#6b4a30"/>
+          <circle cx="286" cy="312" r="5" fill="#d9dde0" stroke="#2a2d31" stroke-width="1.2"/>
+          <!-- 시럽 없는 아이스 아메리카노 -->
+          <polygon points="300,292 316,292 314,316 302,316" fill="#e8eef2" opacity=".85"/>
+          <polygon points="301,300 315,300 314,316 302,316" fill="#3b2416"/>
+          <rect x="299" y="288" width="18" height="4" rx="1" fill="#f4f6f7"/>
+          <line x1="311" y1="288" x2="314" y2="276" stroke="#1d2024" stroke-width="2"/>
+          <!-- 액정을 엎어 둔 휴대폰 -->
+          <rect x="344" y="311" width="24" height="5" rx="1.5" fill="#15171a"/>
+          <rect x="346" y="310" width="5" height="2" rx=".5" fill="#2a2d31"/>
+          <!-- 스탠드 -->
+          <ellipse cx="382" cy="315" rx="10" ry="3" fill="#1d2024"/>
+          <path d="M382 313L370 266L332 252" stroke="#1d2024" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="370" cy="266" r="3" fill="#1d2024"/>
+          <polygon points="324,244 338,254 314,276 300,264" fill="#22262b"/>
+
+          <!-- 바닥 매트리스 -->
+          <rect x="128" y="432" width="178" height="30" rx="3" fill="#2f343a"/>
+          <rect x="124" y="418" width="186" height="18" rx="5" fill="#d3d7db"/>
+          <path d="M170 404Q200 394 236 404Q272 396 306 410V436H170Z" style="fill:var(--duvet)"/>
+          <path d="M184 414Q236 422 296 414" stroke="#000" stroke-opacity=".15" stroke-width="2" fill="none"/>
+          <rect x="130" y="410" width="40" height="14" rx="6" fill="#eef0f2"/>
+          <!-- 소주병 -->
+          <rect x="320" y="422" width="5" height="9" fill="#2f8a4e"/><rect x="318" y="430" width="9" height="30" rx="3" fill="#2f8a4e" opacity=".9"/>
+          <rect x="333" y="422" width="5" height="9" fill="#2f8a4e"/><rect x="331" y="430" width="9" height="30" rx="3" fill="#2f8a4e" opacity=".9"/>
+          <rect x="342" y="448" width="24" height="10" rx="4" fill="#2f8a4e" opacity=".9"/><rect x="364" y="450" width="7" height="5" fill="#2f8a4e"/>
+          <rect x="344" y="452" width="10" height="5" fill="#cfe8d6" opacity=".35"/>
+
+          <!-- 시간대 어둠 -->
+          <rect width="400" height="500" fill="#06080d" style="opacity:var(--dark)"/>
+          <!-- 암실 전구 -->
+          <rect width="400" height="500" fill="#c8121e" style="opacity:var(--redO)"/>
+
+          <!-- 빛 -->
+          <rect x="181" y="40" width="6" height="188" fill="url(#sky)" style="opacity:var(--beamO)"/>
+          <g style="opacity:var(--lampO)">
+            <circle cx="300" cy="292" r="96" fill="url(#glow)"/>
+            <ellipse cx="294" cy="318" rx="54" ry="6" style="fill:var(--lampC)" opacity=".45"/>
+            <circle cx="308" cy="270" r="3.5" style="fill:var(--lampC)"/>
+          </g>
+        </svg>
+        <img id="customArt" alt="" hidden>
+        <div id="spots"></div>
+        <div id="coord" hidden></div>
+        <div class="door" id="door" hidden>
+          <div>
+            <h2 id="doorTitle">현관이 잠겨 있지 않다</h2>
+            <p id="entryText"></p>
+            <button class="go" id="enter">들어가기</button>
+          </div>
+        </div>
+      </div>
+      <span class="fno">LUCENT M-07</span>
+    </div>
+
+    <div class="bar">
+      <div class="mem"><span class="dots" id="dots"></span><span id="memTxt">기억 조각 0/3</span></div>
+      <button class="pill" id="reset">다시 들어가기</button>
+    </div>
+    <button class="finale" id="finale" hidden>현관문이 덜컹 열리는 소리</button>
+    <div class="chips" id="chips" aria-label="방 안의 물건"></div>
+  </section>
+
+  <aside class="side">
+    <p class="hint" id="hint">그가 돌아오기 전에 방을 둘러보세요. 빛나는 곳을 누르면 살펴볼 수 있어요. 붉은 테두리 물건 셋에 그가 숨겨 둔 조각이 있고, 스탠드를 누르면 전구가 바뀌어요.</p>
+    <div class="sheet" id="sheet" role="dialog" aria-labelledby="shName" tabindex="-1" hidden></div>
+  </aside>
+</main>
+
+<section class="band prof">
+  <div class="in">
+    <div>
+      <p class="small">이 방의 주인</p>
+      <h2 id="pName"></h2>
+      <p class="meta" id="pMeta"></p>
+      <p id="pIntro"></p>
+      <p class="rel" id="pRel"></p>
+    </div>
+    <details class="print">
+      <summary>아직 하지 못한 말</summary>
+      <figure class="photo"><img src="doyun-bouquet.jpg" alt="정장 차림으로 빨간 장미 꽃다발을 안고, 붉어진 얼굴로 뒷머리를 쓸어 넘기는 하도윤" width="832" height="1216" loading="lazy"></figure>
+      <div id="pWords"></div>
+      <p class="psign">하도윤</p>
+    </details>
+  </div>
+</section>
+
+
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+/* ───── 방 데이터: 이 객체만 바꾸면 다른 캐릭터의 방이 됩니다 ───── */
+const ROOM = {
+  title: "하도윤의 방",
+  art: null,
+  userName: "당신",
+  defaultTime: "night",
+  doorTitle: "현관이 잠겨 있지 않다",
+  entry: "동방 암실에서 그 장면을 본 다음 날 밤. 하루 종일 눈을 피하던 하도윤에게서 한 줄이 왔다. ‘얘기 좀 해. 내 자취방으로 와.’ 도착해 보니 현관이 잠겨 있지 않다. 자물쇠라면 끔찍이 챙기던 사람인데. 그는 잠깐 편의점에 간 모양이다.",
+  memoryGoal: 3,
+  character: {
+    name: "하도윤",
+    meta: "24살 · J대학교 미디어영상학과 3학년 · 사진동아리 LUCENT",
+    intro: "“찰나의 순간을 담습니다. 주로 인물 스냅 촬영을 좋아해요!” 미팅 대타라면 제일 먼저 손을 드는 동아리 분위기 메이커. 에타에는 그의 여미새 행각을 저격하는 글이 주기적으로 올라온다.",
+    relation: "당신은 그의 가장 완벽했던 밀실을 열어 버린 사람이다. 당신이 이 사실을 어떻게 쥐느냐에 따라, 협박도 신뢰도 그 사이 어딘가의 감정도 될 수 있다.",
+    words: [
+      "꽃 같은 거 들고 오는 거, 진짜 내 스타일 아닌 거 알지. 정장까지 입었어. 웃기지. 웃어도 돼. 근데 끝까지만 들어 줘.",
+      "나 말 잘하잖아. 칭찬도 생각하기 전에 먼저 나오고. 오늘 머리 예쁘네, 살 빠졌지, 그런 거. 근데 너한테는 그게 하나도 안 나와. 너 앞에선 자동으로 되는 게 없어.",
+      "나는 들키면 끝이라고 생각하면서 살았어. 휴대폰은 늘 엎어 놓고, 잠글 수 있는 건 다 잠그고. 웃는 것도, 술 취한 척하는 것도 다 계산이었어.",
+      "그날 암실 문이 덜컹 열렸을 때, 진짜로 다 끝났다고 생각했어. 그리고 나 그때 최악의 말을 했지. 그건 아직도 미안해. 너한테도, 나한테도.",
+      "근데 이상하지. 너한테 들키고 나서 처음으로 숨이 쉬어졌어. 거기가 내 유일한 암실이었는데, 이제는 네 앞이 좀 그래.",
+      "요즘도 문고리 덜컹하는 소리만 들으면 심장이 떨어져. 근데 요새는, 그 문을 여는 사람이 너였으면 좋겠다고 생각해.",
+      "새벽에 혼자 렌즈 닦으면 마음이 가라앉거든. 요즘은 그걸 해도 네 생각이 나. 그래서 그냥 더 오래 닦아.",
+      "나 사람 찍는 거 좋아하잖아. 표정이 풀리는 찰나. 그건 거짓말을 못 하니까. 수납함에 아직 현상 안 한 롤이 하나 있어. 전부 너야. 네가 웃기 직전, 그 반 박자.",
+      "현상 안 한 필름은 언제든 태울 수 있어. 그래서 나랑 제일 닮았다고 생각했어. 근데 이 롤은 태우고 싶지 않아. 현상하면 되돌릴 수 없는 거 알아. 그래도 해 보고 싶어.",
+      "할머니가 그 카메라 가방 쥐여 주실 때, 부모님 몰래였어. 우리 집에서 나한테 뭘 몰래 준 사람은 할머니밖에 없었거든. 이 꽃은 몰래 말고, 대놓고 주고 싶었어.",
+      "오늘은 한 잔도 안 마셨어. 취한 척 안 하고, 맨정신으로 말하고 싶어서.",
+      "좋아해. 농담 아니야. 이번엔 연기도 아니고, 필터도 없어.",
+      "대답은 천천히 해도 돼. 나 기다리는 거, 생각보다 잘해."
+    ]
+  },
+  // box: [왼쪽 %, 위 %, 너비 %, 높이 %]
+  objects: [
+    {
+      id: "curtain", name: "암막 커튼", tag: "자취방", box: [7, 7.2, 39.5, 38.8],
+      look: {
+        morning: "사계절 내내 쳐 둔 암막 커튼. 아침인데도 방은 밤처럼 어둡다. 커튼 끝 손가락 한 마디만 한 틈으로 새벽빛이 가늘게 샌다.",
+        dusk: "커튼 틈으로 노을빛이 실처럼 한 줄 들어온다. 그 한 줄 말고는 바깥이 전혀 들어오지 않는다. 짐이 거의 없는 방이라 그 빛마저 텅 빈 바닥에 떨어진다.",
+        night: "밤에도 커튼은 걷혀 있지 않다. 방은 늘 암실처럼 닫혀 있고, 그래서 조금 음산하다."
+      },
+      line: "커튼? 그냥… 빛 들어오는 거 싫어서. 사진 하는 사람이라 그래~ 암실 체질이랄까."
+    },
+    {
+      id: "gbag", name: "할머니의 카메라 가방", tag: "가장 아끼는 것", memory: true, box: [58, 29.2, 13, 18.4],
+      look: "벽 고리에 걸린 낡은 수동 필름 카메라 가방. 할머니가 돌아가시기 전, 부모님 몰래 그의 손에 쥐여 준 것이다. 짐이 거의 없는 이 방에서 유일하게 오래된 물건이다.",
+      line: "그건 만지지 마. …할머니가 주신 거야. 우리 집에서 나한테 뭘 몰래 쥐여 준 사람은 할머니밖에 없었어."
+    },
+    {
+      id: "cabinet", name: "자물쇠 달린 수납함", tag: "비밀", memory: true, box: [6, 66, 25, 24.4],
+      look: "자물쇠가 두 개나 달린 철제 수납함. 잠글 수 있는 건 전부 잠가 두는 사람인데, 오늘은 그답지 않게 열쇠가 꽂힌 채다. 안에는 현상하지 않은 필름 롤이 줄지어 서 있다.",
+      line: "그거 건드리지 마. 아니, 그게— 현상 안 한 거라서. 빛 들어가면 다 날아가. 그래서야. 진짜로.",
+      extra: { type: "note", text: "현상하지 않은 필름은 언제든 태워 버릴 수 있다. 그래서 그는 이 롤들이 자기 자신과 가장 닮았다고 생각한다." }
+    },
+    {
+      id: "speaker", name: "작은 스피커", tag: "취향", sound: "tune", box: [9, 60.4, 12, 5.6],
+      look: "작은 블루투스 스피커에서 가사 없는 로파이 비트가 아주 작게 흘러나온다. 재생 목록엔 로파이와 재즈뿐, 가사 있는 노래는 한 곡도 없다.",
+      line: "가사 있는 노래는 좀… 이입되잖아. 그럼 곤란해. 아니, 그냥 취향이야~"
+    },
+    {
+      id: "camera", name: "중고 수동 SLR", tag: "사진", sound: "shutter", box: [56, 57.6, 10, 6],
+      look: "부모님 몰래 과외 아르바이트로 모은 돈으로 산 중고 수동 필름 카메라. 밑에 극세사 천이 개켜져 있다. 아무도 없는 새벽, 그는 소리 없이 렌즈를 닦으며 마음을 가라앉힌다.",
+      line: "이거? 내 돈으로 산 거야. 풍경보단 사람 찍는 게 좋아. 표정이 풀리는 그 찰나. 그건 거짓말을 못 하거든."
+    },
+    {
+      id: "watch", name: "풀어 둔 손목시계", tag: "버릇", box: [68.5, 61.2, 6, 2.4],
+      look: "풀어 둔 손목시계. 스트랩 한쪽만 유난히 닳아 있다. 불안하거나 초조할 때마다 그가 만지작거린 자리다.",
+      line: "시계는 왜 봐. 그냥 습관이야. …손이 심심해서."
+    },
+    {
+      id: "cup", name: "아이스 아메리카노", tag: "취향", box: [75, 57.6, 4.5, 5.6],
+      look: "얼음이 다 녹은 아이스 아메리카노. 시럽은 넣지 않았다. 그는 단 걸 싫어해서, 커피 아니면 씁쓸한 녹차다.",
+      line: "단 거 별로야. 쓴 게 정신 들어서 좋아."
+    },
+    {
+      id: "phone", name: "엎어 둔 휴대폰", tag: "관계", memory: true, box: [86, 61.6, 6, 2],
+      look: "액정을 바닥으로 뒤집어 둔 휴대폰. 사람들 앞에서도, 혼자일 때도 그는 늘 이렇게 둔다. 뒤집자 알림이 쌓여 있다.",
+      line: "그거 내 거잖아. 아니, 봐도 되는데— 아니 안 되는데. 어… 그냥 다시 엎어 놔.",
+      extra: { type: "messages", items: [
+        { from: "에브리타임", time: "오후 11:02", text: "자유게시판: 사진동아리 하도윤 여미새 기질 또 도졌네ㅋㅋ (댓글 3)" },
+        { from: "luc_min_soo", time: "오후 10:47", text: "도윤아 다음 주 미팅 대타 너 맞지?ㅋㅋ 적당히 밝혀라" },
+        { from: "엄마", time: "오후 9:15", text: "아버지 보좌관이 학교 근처에 다녀갔다더라. 처신 똑바로 해라." },
+        { from: "동생", time: "오후 8:30", unread: true, text: "오빠 이번 주말에도 안 와? 나 할 말 있는데" },
+        { draft: true, from: "당신에게 보내지 못한 답장", time: "", text: "어제 그거 보이는 거랑 달라 진짜로 아니 그게" }
+      ] }
+    },
+    {
+      id: "lamp", name: "스탠드 전구", tag: "암실", action: "red", box: [74, 47, 19.5, 7],
+      toast: {
+        on: "붉은 전구로 바꿨다. 방이 동방 암실처럼 가라앉는다. 그에게 이 불빛은 경고등이자, 비밀을 덮어 주는 장막의 색이다.",
+        off: "흰 전구로 돌려놨다. 텅 빈 방이 더 텅 비어 보인다."
+      }
+    },
+    {
+      id: "bed", name: "바닥 매트리스", tag: "습관", box: [32, 79.2, 44.5, 14],
+      look: "침대 프레임도 없이 바닥에 매트리스 하나. 이불이 머리끝까지 끌어올려졌던 모양 그대로 뭉쳐 있다. 그는 엎드리거나 이불을 끝까지 뒤집어쓰고 잔다.",
+      line: "침대는 왜 봐. 정리 안 했다고~ 손님 올 줄 몰랐어."
+    },
+    {
+      id: "soju", name: "소주병", tag: "술", box: [79, 84.4, 13, 8],
+      look: "빈 소주병 두 개, 반쯤 남아 쓰러진 한 병. 그의 주량은 딱 두 병 반이다. 취해도 흐트러지지 않고, 흐트러진 척만 한다.",
+      line: "어젯밤엔 좀 마셨어. 왜, 마실 일이 있었잖아. …너도 알잖아."
+    }
+  ],
+  finale: {
+    button: "현관문이 덜컹 열리는 소리",
+    name: "돌아온 사람", tag: "마지막 장면",
+    look: "현관문이 덜컹 열리는 소리에 그의 어깨가 먼저 굳는다. 편의점 봉투를 든 하도윤이 방문 앞에 선다. 봉투 안엔 시럽 없는 아이스 아메리카노 두 잔. 그의 시선이 열쇠가 꽂힌 수납함과 뒤집힌 휴대폰, 벽의 카메라 가방을 차례로 지나 당신에게 닿는다. 얼굴이 하얗게 질린다.",
+    line: "어, 그거… 열어 봤어? 아니, 그게— 그건 그냥 현상 안 한 거라서, 진짜 아무것도… ……봤으면, 그냥 봤다고 해. 그게 덜 무서워."
+  }
+};
+
+/* ───── 아래는 방을 그리는 코드예요 ───── */
+const $ = id => document.getElementById(id);
+const scene = $("scene"), spots = $("spots"), sheet = $("sheet"), chips = $("chips");
+const KEY = "roomx-v3:" + ROOM.title;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sub = s => String(s ?? "").split("{{user}}").join(ROOM.userName).split("{{char}}").join(ROOM.character.name);
+const T = s => esc(sub(s));
+let st = { seen: [], mem: [], time: ROOM.defaultTime, red: false, entered: false };
+let openId = null, editOn = false, soundOn = false;
+const pick = v => (v && typeof v === "object" && !Array.isArray(v)) ? (v[st.time] ?? v.night ?? Object.values(v)[0]) : v;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+/* 소리 */
+let ac = null, amb = null;
+function ctx() {
+  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); }
+  if (ac.state === "suspended") ac.resume();
+  return ac;
+}
+function tone(f, when, dur, vol, type) {
+  const a = ac, o = a.createOscillator(), g = a.createGain();
+  o.type = type || "sine"; o.frequency.value = f;
+  g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(vol, when + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g).connect(a.destination); o.start(when); o.stop(when + dur + 0.05);
+}
+function noise(sec) {
+  const a = ac, len = Math.floor(a.sampleRate * sec), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  return buf;
+}
+function startAmb() {
+  const a = ctx(); if (!a || amb) return;
+  const len = a.sampleRate * 4, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+  const src = a.createBufferSource(); src.buffer = buf; src.loop = true;
+  const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 500;
+  const g = a.createGain(); g.gain.value = 0;
+  src.connect(f).connect(g).connect(a.destination); src.start();
+  g.gain.linearRampToValueAtTime(0.1, a.currentTime + 1.5);
+  amb = { src, g };
+}
+function stopAmb() {
+  if (!amb || !ac) return;
+  const s = amb.src; amb.g.gain.linearRampToValueAtTime(0, ac.currentTime + 0.5);
+  setTimeout(() => { try { s.stop(); } catch (e) {} }, 600); amb = null;
+}
+const sounds = {
+  shutter() {
+    const a = ctx(); if (!a) return; const t = a.currentTime;
+    [0, 0.09].forEach((dt, k) => {
+      const s = a.createBufferSource(); s.buffer = noise(0.05);
+      const f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = k ? 2400 : 3600;
+      const g = a.createGain(); g.gain.value = 0.35;
+      s.connect(f).connect(g).connect(a.destination); s.start(t + dt);
+    });
+  },
+  tune() {
+    const a = ctx(); if (!a) return; const t = a.currentTime;
+    [[174.6, 220, 261.6, 329.6], [164.8, 207.7, 246.9, 311.1], [146.8, 185, 220, 277.2], [196, 246.9, 293.7, 349.2]].forEach((ch, i) =>
+      ch.forEach(f => { tone(f, t + i * 0.9, 1.6, 0.05, "triangle"); tone(f * 2, t + i * 0.9, 0.6, 0.012); }));
+  }
+};
+
+/* 그리기 */
+function drawSpots() {
+  spots.innerHTML = ROOM.objects.map(o => {
+    const [x, y, w, h] = o.box;
+    return `<button class="spot${st.seen.includes(o.id) ? " seen" : ""}" data-id="${esc(o.id)}" style="left:${x + w / 2}%;top:${y + h / 2}%;width:max(${w}%,44px);height:max(${h}%,44px)" aria-label="${T(o.name)}"><span>${T(o.name)}</span></button>`;
+  }).join("");
+  chips.innerHTML = ROOM.objects.map(o =>
+    `<button class="chip${st.seen.includes(o.id) ? " on" : ""}${o.memory ? " m" : ""}" data-id="${esc(o.id)}"><b></b>${T(o.name)}</button>`).join("");
+}
+function drawMem() {
+  const n = st.mem.length, g = ROOM.memoryGoal;
+  $("dots").innerHTML = Array.from({ length: g }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("");
+  $("memTxt").textContent = `기억 조각 ${Math.min(n, g)}/${g}`;
+  $("finale").hidden = n < g;
+}
+function setTime(t) {
+  st.time = t; scene.dataset.time = t;
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
+  if (openId) show(openId);
+  save();
+}
+function applyRed() { scene.classList.toggle("red", !!st.red); }
+
+function extraHtml(x) {
+  if (!x) return "";
+  if (x.type === "messages") return `<div class="msgs">${x.items.map(m =>
+    `<div class="msg${m.unread ? " unread" : ""}${m.draft ? " draft" : ""}"><header><b>${T(m.from)}</b><span>${T(m.time)}</span></header><p>${T(m.text)}</p></div>`).join("")}</div>`;
+  if (x.type === "frames") return `<div class="frames">${x.items.map(f => `<div><b>${T(f.label)}</b>${T(f.text)}</div>`).join("")}</div>`;
+  if (x.type === "list") return `<ul class="books">${x.items.map(i => `<li>${T(i)}</li>`).join("")}</ul>`;
+  if (x.type === "note") return `<p class="note">${T(x.text)}</p>`;
+  return "";
+}
+function show(id, justFound) {
+  const o = id === "__finale" ? ROOM.finale : ROOM.objects.find(v => v.id === id);
+  if (!o) return;
+  openId = id;
+  const line = pick(o.line);
+  let found = "";
+  if (o.memory) {
+    const n = st.mem.length, g = ROOM.memoryGoal;
+    found = `<p class="found">${justFound ? "기억 조각 하나를 찾았어요" : "이미 찾은 기억 조각이에요"} · ${Math.min(n, g)}/${g}${justFound && n >= g ? ". 현관 쪽에서 소리가 들려요." : ""}</p>`;
+  }
+  sheet.innerHTML = `<div class="shTop"><span class="tag">${T(o.tag)}</span><button class="x" id="shX">닫기</button></div>
+    <h2 id="shName">${T(o.name)}</h2>
+    <p class="look">${T(pick(o.look))}</p>
+    ${line ? `<figure class="line"><blockquote>${T(line)}</blockquote><figcaption>${T(ROOM.character.name)}</figcaption></figure>` : ""}
+    ${extraHtml(o.extra)}${found}`;
+  sheet.hidden = false;
+  $("hint").hidden = !window.matchMedia("(min-width:900px)").matches;
+  sheet.scrollTop = 0;
+  sheet.focus({ preventScroll: true });
+  $("shX").onclick = close;
+}
+function close() { sheet.hidden = true; openId = null; $("hint").hidden = false; }
+
+let tt = null;
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 3000);
+}
+function activate(id) {
+  const o = ROOM.objects.find(v => v.id === id); if (!o) return;
+  let justFound = false;
+  if (!st.seen.includes(id)) st.seen.push(id);
+  if (o.memory && !st.mem.includes(id)) { st.mem.push(id); justFound = true; }
+  save(); drawSpots(); drawMem();
+  if (o.sound) { if (soundOn) sounds[o.sound]?.(); else toast("소리를 켜면 이 물건의 소리가 들려요."); }
+  if (o.action === "red") { st.red = !st.red; applyRed(); save(); toast(sub(st.red ? o.toast.on : o.toast.off)); return; }
+  show(id, justFound);
+}
+
+function copy(text, ok) {
+  try { navigator.clipboard.writeText(text).then(() => toast(ok), () => toast("복사가 막혀 있어요. 아래 ‘데이터 직접 보기’에서 복사해 주세요.")); }
+  catch (e) { toast("복사가 막혀 있어요. 아래 ‘데이터 직접 보기’에서 복사해 주세요."); }
+}
+
+/* 이벤트 */
+spots.addEventListener("click", e => { const b = e.target.closest(".spot"); if (b) activate(b.dataset.id); });
+chips.addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) activate(b.dataset.id); });
+scene.addEventListener("click", e => {
+  if (!editOn || e.target.closest(".spot") || e.target.closest(".door")) return;
+  const r = scene.getBoundingClientRect();
+  const x = ((e.clientX - r.left) / r.width * 100).toFixed(1), y = ((e.clientY - r.top) / r.height * 100).toFixed(1);
+  const c = $("coord"); c.hidden = false; c.style.left = x + "%"; c.style.top = y + "%"; c.textContent = `${x}, ${y}`;
+  copy(`box: [${x}, ${y}, 10, 10]`, `좌표를 복사했어요: 왼쪽 ${x}%, 위 ${y}%`);
+});
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => setTime(b.dataset.t)));
+$("snd").addEventListener("click", () => {
+  soundOn = !soundOn;
+  $("snd").setAttribute("aria-pressed", String(soundOn));
+  $("snd").textContent = soundOn ? "소리 켬" : "소리 끔";
+  if (soundOn) { startAmb(); toast("방의 공기 소리가 들려요. 카메라와 스피커를 눌러 보세요."); } else stopAmb();
+});
+$("reset").addEventListener("click", () => {
+  st = { seen: [], mem: [], time: st.time, red: false, entered: false };
+  save(); close(); setDoor(); applyRed(); drawSpots(); drawMem(); toast("문 앞으로 돌아왔어요.");
+});
+$("finale").addEventListener("click", () => show("__finale"));
+const setDoor = () => { const dr = $("door"); dr.hidden = !!st.entered; dr.style.display = st.entered ? "none" : ""; };
+$("enter").addEventListener("click", e => { e.stopPropagation(); st.entered = true; save(); setDoor(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) close(); });
+
+/* 시작 */
+function start(d) {
+  try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) st = Object.assign(st, s); } catch (e) {}
+  if (d && Array.isArray(d.seen)) st = Object.assign(st, d);
+  { const ids = ROOM.objects.map(o => o.id); st.seen = st.seen.filter(i => ids.includes(i)); st.mem = st.mem.filter(i => ids.includes(i)); }
+  if (ROOM.art) { const im = $("customArt"); im.src = ROOM.art; im.hidden = false; $("art").style.display = "none"; }
+  $("title").textContent = ROOM.title;
+  $("finale").textContent = ROOM.finale.button;
+  $("doorTitle").textContent = sub(ROOM.doorTitle);
+  $("entryText").textContent = sub(ROOM.entry);
+  setDoor();
+  const c = ROOM.character;
+  $("pName").textContent = c.name; $("pMeta").textContent = c.meta;
+  $("pIntro").textContent = sub(c.intro); $("pRel").textContent = sub(c.relation);
+  $("pWords").innerHTML = (c.words || []).map(v => `<p>${T(v)}</p>`).join("");
+  applyRed(); drawSpots(); drawMem(); setTime(st.time);
+}
+window.claude?.hot?.snapshot?.(() => st);
+start(null);
+try { window.claude?.hot?.ready?.(d => { if (d && Array.isArray(d.seen)) { st = Object.assign(st, d); save(); setDoor(); applyRed(); drawSpots(); drawMem(); setTime(st.time); } }); } catch (e) {}
+}
+</script>
+<script>
+{
+const SELFIE='doyun-selfie.jpg';
+const ALT='얼굴이 붉어지고 땀이 맺힌 채 한 손으로 입을 가리고, 다른 손으로 휴대폰을 들어 거울 셀카를 찍는 하도윤';
+const reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+const BASE=[
+{k:'sys',text:'오늘 밤'},
+{k:'del',t:'오후 10:41'},
+{k:'del',t:'오후 10:41'},
+{k:'in',t:'오후 10:41',text:'자?'},
+{k:'in',t:'오후 10:41',text:'아니 자면 안 되는데'},
+{k:'del',t:'오후 10:42'},
+{k:'in',t:'오후 10:42',text:'어제 일 때문에 연락했어'},
+{k:'in',t:'오후 10:42',text:'연락이라기보단… 그냥 얘기 좀 하자'},
+{k:'in',t:'오후 10:42',text:'내 자취방으로 와. 지금'},
+{k:'img',t:'오후 10:43'},
+{k:'in',t:'오후 10:43',text:'방금 거울 보고 찍은 건데 지금 내 상태야. 웃지 마'},
+{k:'in',t:'오후 10:43',text:'보내고 보니까 이걸 왜 보냈나 싶다'},
+{k:'in',t:'오후 10:44',text:'그날 내가 한 말은 못 들은 걸로 해줘'},
+{k:'in',t:'오후 10:44',text:'……아니 들었으면 그냥 잊어줘'},
+{k:'in',t:'오후 10:44',text:'제발'},
+{k:'del',t:'오후 10:45'},
+{k:'in',t:'오후 10:45',text:'나 잠깐 편의점. 아이스 아메리카노 두 잔 사 올게. 시럽 없는 걸로, 내 거랑 똑같이. 네 취향을 몰라서'},
+{k:'in',t:'오후 10:45',text:'현관은 안 잠가 놨어. 나 이런 거 안 하는데'},
+{k:'in',t:'오후 10:45',text:'301호. 후문 쪽 골목에서 편의점 지나서 두 번째 건물'},
+{k:'in',t:'오후 10:46',text:'안 오면 찾아갈게'},
+{k:'in',t:'오후 10:46',text:'아니 그건 협박 같네. 취소'},
+{k:'in',t:'오후 10:46',text:'안 와도 돼. 아니 와줘'},
+{k:'in',t:'오후 10:46',text:'읽씹이어도 기다릴게'}
+];
+const REPLIES=[
+{label:'지금 갈게',t:'오후 10:49',out:'지금 갈게',seq:['진짜?','아 고마워… 고마운 게 맞나','10분만 이따 와. 나 아직 편의점이야','아니 빨리 와','아니 천천히','……아무튼 문 열어놨어']},
+{label:'왜 내가 가야 해?',t:'오후 10:50',out:'왜 내가 가야 해?',seq:['……그건 맞는 말이네','내가 갈게. 어디로 가면 돼?','아 동방은 빼고','집 앞이어도 돼. 말하면 바로 갈게','주소를 말하라는 건 아니고, 아니 맞긴 한데 부담 주려는 건 아니고','정해줘. 어디든 갈게']},
+{label:'읽기만 하고 답하지 않는다',t:'',out:null,sys:'답장을 보내지 않았어요',seq:['……읽었네','알았어. 기다릴게',{del:true},'문은 계속 열어놓을게','잠깐, 열어두는 건 위험한가. 그래도 열어둘게']}
+];
+const $=id=>document.getElementById(id);
+const chat=$('chChat'),opts=$('chOpts');
+const esc=s=>{const d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML;};
+const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+let log=BASE.slice(),busy=false;
+const avatar=`<div class='ch-av'><img src='${SELFIE}' alt=''></div>`;
+const spacer=`<div class='ch-av ch-sp' aria-hidden='true'></div>`;
+const who=m=>m.k==='out'?'out':m.k==='sys'?'sys':'in';
+function render(){
+ chat.innerHTML=log.map((m,i)=>{
+  if(m.k==='sys')return `<div class='ch-sys'>${esc(m.text)}</div>`;
+  const s=who(m),prev=log[i-1],next=log[i+1];
+  const first=!prev||who(prev)!==s;
+  const last=!next||who(next)!==s||next.t!==m.t;
+  const time=last&&m.t?`<span class='ch-tm'>${esc(m.t)}</span>`:'';
+  let body;
+  if(m.k==='del')body=`<div class='ch-bub ch-del'>삭제된 메시지입니다.</div>`;
+  else if(m.k==='img')body=`<button type='button' class='ch-photo' id='chPhotoBtn' aria-label='사진 크게 보기'><img src='${SELFIE}' alt='${ALT}'></button>`;
+  else body=`<div class='ch-bub'>${esc(m.text)}</div>`;
+  if(s==='out')return `<div class='ch-row ch-out${first?' ch-first':''}'><div class='ch-col'><div class='ch-line'>${body}${time}</div></div></div>`;
+  return `<div class='ch-row ch-in${first?' ch-first':''}'>${first?avatar:spacer}<div class='ch-col'>${first?`<p class='ch-nm'>하도윤</p>`:''}<div class='ch-line'>${body}${time}</div></div></div>`;
+ }).join('');
+ const pb=$('chPhotoBtn');
+ if(pb)pb.addEventListener('click',()=>{$('chLb').hidden=false;$('chLbX').focus();});
+}
+function typing(on){
+ const old=$('chTyping');if(old)old.remove();
+ if(!on)return;
+ const d=document.createElement('div');
+ d.id='chTyping';d.className='ch-typing';
+ d.innerHTML=`${avatar}<div class='ch-bub' role='img' aria-label='도윤이 입력 중'><i></i><i></i><i></i></div>`;
+ chat.appendChild(d);
+ d.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});
+}
+function settle(){
+ const last=chat.lastElementChild;
+ if(last)last.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});
+}
+function setBadge(){
+ const n=log.filter(m=>m.k==='in'||m.k==='img').length;
+ const b=$('chBadge');
+ b.textContent=n;
+ b.setAttribute('aria-label','읽지 않은 메시지 '+n+'개');
+}
+function drawOptions(){
+ $('chReplyTitle').textContent='어떻게 답할까요?';
+ opts.innerHTML=REPLIES.map((r,i)=>`<button type='button' class='ch-opt' data-i='${i}'>${esc(r.label)}</button>`).join('');
+}
+function drawAfter(){
+ $('chReplyTitle').textContent='도윤은 문을 열어 두고 기다려요';
+ opts.innerHTML=`<button type='button' class='ch-enter' id='chGo'>자취방으로 가기</button><button type='button' class='ch-again' id='chAgain'>다른 답장 골라 보기</button>`;
+}
+async function play(i){
+ if(busy)return;
+ busy=true;
+ const r=REPLIES[i];
+ opts.querySelectorAll('button').forEach(b=>{b.disabled=true;});
+ $('chBadge').hidden=true;
+ if(r.out){log.push({k:'out',t:r.t,text:r.out});render();settle();}
+ if(r.sys){log.push({k:'sys',text:r.sys});render();settle();}
+ const tm=r.t||'오후 10:51';
+ for(const line of r.seq){
+  await wait(500);
+  typing(true);
+  await wait(900);
+  typing(false);
+  log.push(typeof line==='object'?{k:'del',t:tm}:{k:'in',t:tm,text:line});
+  render();settle();
+ }
+ busy=false;
+ drawAfter();
+}
+function reset(){
+ if(busy)return;
+ log=BASE.slice();
+ $('chBadge').hidden=false;
+ render();setBadge();drawOptions();
+ window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});
+}
+function enter(){
+ document.body.classList.remove('intro-on');
+ window.scrollTo(0,0);
+ const en=document.getElementById('enter');
+ if(en)en.focus({preventScroll:true});
+}
+opts.addEventListener('click',e=>{
+ const o=e.target.closest('.ch-opt');
+ if(o)play(Number(o.dataset.i));
+ if(e.target.closest('#chAgain'))reset();
+ if(e.target.closest('#chGo'))enter();
+});
+const closeLb=()=>{$('chLb').hidden=true;};
+$('chLbX').addEventListener('click',closeLb);
+$('chLb').addEventListener('click',e=>{if(e.target===$('chLb'))closeLb();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('chLb').hidden)closeLb();});
+render();setBadge();drawOptions();
+}
+</script>
+</body>
+</html>
